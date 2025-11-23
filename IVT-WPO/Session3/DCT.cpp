@@ -1,3 +1,5 @@
+// DCT.cpp
+// Compilation: g++ -std=c++17 DCT.cpp -o DCT.exe
 # include <iostream>
 # include <cmath>
 # include <fstream>
@@ -43,29 +45,36 @@ int load(const char *filename, float *image, const int width, const int height) 
     return 1;
 }
 
-// transpose function to compute the DCT coefficients
-float (*transpose(float (*matrix)[256], const int N))[256]{
+// transform function that produce DCT coefficients from a 1D signal
+float* dct1d(const float* signal, int N) {
+    float* coeff = new float[N];
     float PI = 3.141592f;
-        for (int i=0; i<256; i++) {
-        for (int j=0; j<256; j++) {
-            matrix[i][j] += 0.5 + 0.5*cos(j*PI/256)*cos(i*PI/256);
+    for (int k = 0; k < N; k++) {
+        double sum = 0.0;
+
+        for (int n = 0; n < N; n++) {
+            sum += signal[n] * cos(PI * (n + 0.5) * k / N);
         }
+        // Normalization factor compute the Euclidean length of all basis vectors
+        float alpha = (k == 0) ? sqrt(1.0f / N) : sqrt(2.0f / N);
+        coeff[k] = alpha * sum;
     }
-    return matrix;
+
+    return coeff;
 }
 
 int main() {
     const int N = 256;
     // Create the orthogonal matrix
     float (*A)[256] = new float[N][256];
-    load("parrot_256x256.raw", A, N, N);
+    load("grayImage.raw", &A[0][0], N, N);
 
-    float (*A_transposed)[256] = transpose(A, N);
-    // only first row
-    float (*I)[256] = new float[0][256];
-    I = A_transposed[0][256];
+    // getting only first row
+    float* first_row = A[0];
+    float* DCT_coeff = dct1d(first_row, N);
 
-    store("DCT_transposed-parrot.bin", I, N, N);
+    // store the DCT coefficients
+    store("Gray_1D_coefficients.bin", DCT_coeff, N, 1);
     
     return 0;
 }
