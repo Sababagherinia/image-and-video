@@ -76,5 +76,8 @@ int main() {
     // store the DCT coefficients
     store("Gray_1D_coefficients.bin", DCT_coeff, N, 1);
     
+    delete[] DCT_coeff;
+    delete[] A;
+    
     return 0;
 }
