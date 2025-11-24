@@ -1,5 +1,5 @@
 // DCT.cpp
-// Compilation: g++ -std=c++17 DCT.cpp -o DCT.exe
+// Compilation: g++ -Wall -Wextra -pedantic -o DCT DCT.cpp
 # include <iostream>
 # include <cmath>
 # include <fstream>
@@ -63,18 +63,54 @@ float* dct1d(const float* signal, int N) {
     return coeff;
 }
 
+void thresholdDCT(float* coeffs, int N, int T) {
+    for (int i = 0; i < N; ++i) {
+        if (std::abs(coeffs[i]) < T) {
+            coeffs[i] = 0.0f;
+        }
+    }
+}
+
+int countNonZero(const float* coeffs, int N) {
+    int count = 0;
+    for (int i = 0; i < N; ++i) {
+        if (coeffs[i] != 0.0f) count++;
+    }
+    return count;
+}
+
 int main() {
     const int N = 256;
     // Create the orthogonal matrix
     float (*A)[256] = new float[N][256];
-    load("grayImage.raw", &A[0][0], N, N);
+    load("parrot_256x256.raw", &A[0][0], N, N);
 
     // getting only first row
     float* first_row = A[0];
     float* DCT_coeff = dct1d(first_row, N);
 
     // store the DCT coefficients
-    store("Gray_1D_coefficients.bin", DCT_coeff, N, 1);
+    // store("DCT_1D_coefficients.bin", DCT_coeff, N, 1);
+
+    int count1 = countNonZero(DCT_coeff, N);
+    cout << count1 << endl;
+
+    for (int i = 0; i < N; ++i) {
+    cout << (DCT_coeff[i] == 0 ? "0":"x");
+}
+    cout << endl;
+
+    thresholdDCT(DCT_coeff, N, 10);
+
+    int count2 = countNonZero(DCT_coeff, 256);
+
+    cout << count2 << endl;
+
+
+    for (int i = 0; i < N; ++i) {
+    cout << (DCT_coeff[i] == 0 ? "0":"x");
+}
+    cout << endl;
     
     delete[] DCT_coeff;
     delete[] A;
