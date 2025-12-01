@@ -145,27 +145,27 @@ int main() {
     // store the DCT coefficients
     // store("DCT_1D_coefficients.bin", DCT_coeff, N, 1);
 
-    // int count1 = countNonZero(DCT_coeff, N);
-    // cout << count1 << endl;
+    int count1 = countNonZero(DCT_coeff, N);
+    cout << count1 << endl;
 
-//     for (int i = 0; i < N; ++i) {
-//     cout << (DCT_coeff[i] == 0 ? "0":"x");
-// }
-//     cout << endl;
+    for (int i = 0; i < N; ++i) {
+    cout << (DCT_coeff[i] == 0 ? "0":"x");
+}
+    cout << endl;
     float* zero_1 = thresholdDCT(DCT_coeff, N, 1);
     float* zero_10 = thresholdDCT(DCT_coeff, N, 10);
     float* zero_20 = thresholdDCT(DCT_coeff, N, 20);
     float* zero_30 = thresholdDCT(DCT_coeff, N, 30);
 
-    // int count2 = countNonZero(DCT_coeff, 256);
+    int count2 = countNonZero(zero_30, 256);
 
-    // cout << count2 << endl;
+    cout << count2 << endl;
 
 
-//     for (int i = 0; i < N; ++i) {
-//     cout << (DCT_coeff[i] == 0 ? "0":"x");
-// }
-//     cout << endl;
+    for (int i = 0; i < N; ++i) {
+    cout << (zero_30[i] == 0 ? "0":"x");
+}
+    cout << endl;
     
     // Reconstruct signal using IDCT (inverse transform with transposed matrix)
     float* reconstructed_1 = idct1d(zero_1, N);
