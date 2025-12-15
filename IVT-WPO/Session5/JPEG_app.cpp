@@ -406,21 +406,24 @@ void readDCDiffFile(
     file.close();
 }
 
-void upsampleDC256(
-    const float* dc32,
-    float* dc256,
-    int width,   // 256
-    int height   // 256
+void buildDCCoeff256(
+    const float* dc32,   // 32×32 DC terms
+    float* coeff256,     // 256×256 full coefficient buffer
+    int width,           // = 256
+    int height           // = 256
 ) {
     for (int by = 0; by < height; by += 8) {
         for (int bx = 0; bx < width; bx += 8) {
-            float DC = dc32[(by/8) * (width/8) + (bx/8)];  
 
-            for (int y = 0; y < 8; y++) {
-                for (int x = 0; x < 8; x++) {
-                    dc256[(by + y) * width + (bx + x)] = DC;
-                }
-            }
+            float DC = dc32[(by/8) * (width/8) + (bx/8)];
+
+            // Fill coefficients:
+            // (0,0) = DC
+            // (others) = 0
+            for (int y = 0; y < 8; y++)
+                for (int x = 0; x < 8; x++)
+                    coeff256[(by + y) * width + (bx + x)] = 
+                        (y == 0 && x == 0 ? DC : 0.0f);
         }
     }
 }
@@ -475,7 +478,7 @@ int main() {
     //     cout << endl;
     // }
 
-    upsampleDC256(dcImagerec, dc256, width, height);
+    buildDCCoeff256(dcImagerec, dc256, width, height);
 
     // for (int i = 0; i < 32; ++i) {
     //     for (int j = 0; j < 32; ++j) {
@@ -492,7 +495,7 @@ int main() {
     // encodeDCT(input_image, qcoeffs, 32, 32);    
 
     // Store output image
-    if (store("DCimage2.bin", output_image, width, height) != 0) {
+    if (store("DCimage3.bin", output_image, width, height) != 0) {
         cerr << "Failed to store output image." << endl;
         delete[] input_image;
         delete[] output_image;
