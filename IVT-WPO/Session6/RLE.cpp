@@ -684,10 +684,8 @@ int main() {
     for (int i = 0; i < total_count; i++){
         int value_prime = abs(all_symbols[i].value * 2) - (all_symbols[i].value < 0);
         string code = glob(value_prime);
-        // adding run-length of zeros as well
-        for (int j = 0; j < all_symbols[i].run; j++){
-            AC_ss << glob(0); // golomb code for zero
-        }
+        // encode run-length of zeros as a single Golomb code
+        AC_ss << glob(all_symbols[i].run);
         AC_ss << code;
     }
     cout << "AC Golomb coded stream length: " << AC_ss.str().length() << " bits" << endl;
@@ -732,32 +730,24 @@ int main() {
     for (int i = 0; i < (width/8)*(height/8); i++){
         int count = symbol_counts[i];
         for (int j = 0; j < count; j++){
-            // read run-length of zeros
-            int run = 0;
-            while (true){
-                int val = inverseGlob(AC_instream);
-                if (val == 0){
-                    run++;
-                }
-                else{
-                    int value;
-                    // reconstruct original value
-                    if (val % 2 == 0){
-                        value = val / 2;
-                    }
-                    else{
-                        value = -(val + 1) / 2;
-                    }
-                    all_symbols[symbol_index].run = run;
-                    all_symbols[symbol_index].value = value;
-                    symbol_index++;
-                    break;
-                }
+            // read run-length of zeros (encoded directly as a Golomb-coded integer)
+            int run = inverseGlob(AC_instream);
+            // read coefficient value (encoded as a Golomb-coded integer with sign mapping)
+            int val = inverseGlob(AC_instream);
+            int value;
+            // reconstruct original value
+            if (val % 2 == 0){
+                value = val / 2;
             }
+            else{
+                value = -(val + 1) / 2;
+            }
+            all_symbols[symbol_index].run = run;
+            all_symbols[symbol_index].value = value;
+            symbol_index++;
         }
     }
-    cout << "Decoded AC RLE symbols from Golomb stream." << endl;
-
+    cout << "Decoded AC symbols from Golomb stream." << endl;
     // Perform DCT decoding
     decodeDCT(all_symbols, dc_diffs, symbol_counts, input_image, width, height);
 
