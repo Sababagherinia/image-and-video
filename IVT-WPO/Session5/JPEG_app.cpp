@@ -176,16 +176,6 @@ void jpegapprox(
     int width,
     int height
 ) {
-    // static const int Q50[8][8] = {
-    //     {16,11,10,16,24,40,51,61},
-    //     {12,12,14,19,26,58,60,55},
-    //     {14,13,16,24,40,57,69,56},
-    //     {14,17,22,29,51,87,80,62},
-    //     {18,22,37,56,68,109,103,77},
-    //     {24,35,55,64,81,104,113,92},
-    //     {49,64,78,87,103,121,120,101},
-    //     {72,92,95,98,112,100,103,99}
-    // };
 
     float block[64];
     float* dct_block;
@@ -343,10 +333,10 @@ void buildDCImage32(
     }
 }
 
-// create a text file containing successive differences between quantized DC terms of each block
+// creating a text file containing successive differences between quantized DC terms of each block
 void createDCDiffFile(
     const float* DCqcoeffs,   // quantized DCT coefficients from encodeDCT()
-    const char* filename,   // output text file name
+    const char* filename,   
     int width,
     int height
 ) {
@@ -430,7 +420,7 @@ void buildDCCoeff256(
 
 int main() {
     // Quantization Matrix for Quality Factor 50
-// int Q50[8][8] = {
+// const int Q50_local[8][8] = {
 //     {16, 11, 10, 16, 24, 40, 51, 61},
 //     {12, 12, 14, 19, 26, 58, 60, 55},
 //     {14, 13, 16, 24, 40, 57, 69, 56},
@@ -441,7 +431,11 @@ int main() {
 //     {72, 92, 95, 98,112,100,103, 99}
 // };
 
-// store("Quantization_Matrix_Q50.bin", Q50[0][0], 8, 8);
+// float Q50_float[64];
+// for (int i = 0; i < 64; i++) {
+//     Q50_float[i] = static_cast<float>(Q50_local[i/8][i%8]);
+// }
+// store("Quantization_Matrix_Q50_new.bin", Q50_float, 8, 8);
 
 // // approximate an image using JPEG-like approach
     const int width = 256;

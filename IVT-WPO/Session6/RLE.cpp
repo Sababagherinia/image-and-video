@@ -196,7 +196,7 @@ int rle_encode_ac(
     int count = 0;
     int run = 0;
 
-    // AC coefficients only (skip DC at zigzag[0])
+    // AC coefficients only
     for (int i = 1; i < 64; i++) {
         int coeff = block[zigzag[i]];
 
@@ -243,7 +243,7 @@ void rle_decode_ac(
     // Remaining coefficients stay zero (handled by EOB)
 }
 
-// Encode DC coefficients using DPCM (differences)
+// Encode DC coefficients using (differences)
 void encodeDC_DCDiff(
     const int* dc_coeffs,   // DC coefficient for each block
     int* dc_diffs,          // output: differences
@@ -257,7 +257,7 @@ void encodeDC_DCDiff(
     }
 }
 
-// Decode DC coefficients from DPCM differences
+// Decode DC coefficients from differences
 void decodeDC_DCDiff(
     const int* dc_diffs,    // input: differences
     int* dc_coeffs,         // output: reconstructed DC coefficients
@@ -330,7 +330,7 @@ void encodeDCT(
         }
     }
     
-    // ---- Apply DPCM encoding to DC coefficients ----
+    // ---- Apply delta encoding to DC coefficients ----
     encodeDC_DCDiff(dc_coeffs, dc_diffs, num_blocks);
     
     delete[] dc_coeffs;
@@ -338,7 +338,7 @@ void encodeDCT(
 
 void decodeDCT(
     RLE* all_symbols,
-    int* dc_diffs,         // DC differences (DPCM encoded)
+    int* dc_diffs,         // DC differences
     int* symbol_counts,    // number of symbols per block
     float* output,         // reconstructed image
     int width, 
@@ -353,7 +353,7 @@ void decodeDCT(
     int num_blocks = (width / 8) * (height / 8);
     int* dc_coeffs = new int[num_blocks];
     
-    // ---- Decode DPCM to get DC coefficients ----
+    // ---- Decode differences to get DC coefficients ----
     decodeDC_DCDiff(dc_diffs, dc_coeffs, num_blocks);
 
     for (int by = 0; by < height; by += 8) {
@@ -485,7 +485,7 @@ string glob(int num){
             code += "0";
     }
     
-    // Binary representation (full)
+    // Binary representation
     for (int m = i - 1; m >= 0; m--){
         if(binaryNum[m] == 0){
             code += "0";
@@ -513,11 +513,11 @@ int inverseGlob(istream& in){
     }
 
     // Read binary part
-    int value = 1 << count; // 2^count
+    int value = 1 << count;
     for (int i = count - 1; i >= 0; i--){
         if (in.get(bit)){
             if (bit == '1'){
-                value += (1 << i); // add 2^i
+                value += (1 << i);
             }
         }
     }
@@ -647,7 +647,9 @@ int main() {
     stringstream DC_ss;
     stringstream AC_ss;
     for (int i = 0; i < (width/8)*(height/8); i++){
-        string code = glob(dc_diffs[i]);
+        // Transform DC diff to non-negative
+        int dc_prime = abs(dc_diffs[i] * 2) - (dc_diffs[i] < 0);
+        string code = glob(dc_prime);
         DC_ss << code;
     }
     cout << "DC Golomb coded stream length: " << DC_ss.str().length() << " bits" << endl;
@@ -655,7 +657,6 @@ int main() {
     // Encode AC symbols
     for (int i = 0; i < total_count; i++){
         int value_prime = abs(all_symbols[i].value * 2) - (all_symbols[i].value < 0);
-        value_prime = value_prime - 1;
         string code = glob(value_prime);
         // adding run-length of zeros as well
         for (int j = 0; j < all_symbols[i].run; j++){
@@ -671,6 +672,13 @@ int main() {
     golomb_file << AC_ss.str() << endl;
     golomb_file.close();
 
+    // compression rate in bits per pixel at 50% JPEG quality
+    int total_bits = DC_ss.str().length() + AC_ss.str().length();
+    float bpp = static_cast<float>(total_bits) / (width * height);
+    cout << "Compression rate: " << bpp << " bits per pixel" << endl;
+    cout << "Compression ratio: " << (32.0f / bpp) << ":1" << endl;
+    cout << "compression in percentage:" << (bpp / 32.0f) * 100 << "%" << endl;
+
     // reading golomb coded stream from a file
     ifstream golomb_infile("golomb_coded_stream.txt");
     string DC_stream;
@@ -682,7 +690,14 @@ int main() {
     cout << "Decoding Golomb coded stream..." << endl;
     stringstream DC_instream(DC_stream);
     for (int i = 0; i < (width/8)*(height/8); i++){
-        dc_diffs[i] = inverseGlob(DC_instream);
+        int dc_prime = inverseGlob(DC_instream);
+        // Reverse the transformation
+        if (dc_prime % 2 == 0){
+            dc_diffs[i] = dc_prime / 2;
+        }
+        else{
+            dc_diffs[i] = -(dc_prime + 1) / 2;
+        }
     }
     cout << "Decoded DC differences from Golomb stream." << endl;
     // decoding AC stream
@@ -702,10 +717,10 @@ int main() {
                     int value;
                     // reconstruct original value
                     if (val % 2 == 0){
-                        value = -(val / 2);
+                        value = val / 2;
                     }
                     else{
-                        value = (val + 1) / 2;
+                        value = -(val + 1) / 2;
                     }
                     all_symbols[symbol_index].run = run;
                     all_symbols[symbol_index].value = value;
