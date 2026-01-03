@@ -31,6 +31,9 @@ static const int zigzag[64] = {
     35, 36, 48, 49, 57, 58, 62, 63
 };
 
+// ============================================================================
+// UTILITY FUNCTIONS
+// ============================================================================
 int store(const char *filename, const float *image, const int width, const int height) {
     if (!filename || !image || width <= 0 || height <= 0) {
         std::cerr << "store: invalid arguments" << std::endl;
@@ -69,6 +72,9 @@ int load(const char *filename, float *image, const int width, const int height) 
     return 1;
 }
 
+// ============================================================================
+// DCT FUNCTIONS
+// ============================================================================
 // transform function that produce DCT coefficients from a 1D signal
 float* dct1d(const float* signal, int N) {
     float* coeff = new float[N];
@@ -120,7 +126,7 @@ float* dct2d(const float* image, int width, int height) {
         for (int j = 0; j < width; j++) {
             temp[i * width + j] = row_dct[j];
         }
-        delete[] row_dct;  // free memory
+        delete[] row_dct;
     }
     
     // DCT along columns
@@ -137,7 +143,7 @@ float* dct2d(const float* image, int width, int height) {
         for (int i = 0; i < height; i++) {
             out[i * width + j] = col_dct[i];
         }
-        delete[] col_dct;  // free memory
+        delete[] col_dct;
     }
     delete[] col;
     delete[] temp;
@@ -164,7 +170,7 @@ float* idct2d(const float* coeffs, int width, int height) {
         for (int i = 0; i < height; i++) {
             temp[i * width + j] = col_idct[i];
         }
-        delete[] col_idct;  // free memory
+        delete[] col_idct;
     }
     
     // IDCT along rows
@@ -175,13 +181,17 @@ float* idct2d(const float* coeffs, int width, int height) {
         for (int j = 0; j < width; j++) {
             out[i * width + j] = row_idct[j];
         }
-        delete[] row_idct;  // free memory
+        delete[] row_idct;
     }
     delete[] col;
     delete[] temp;
     
     return out;
 }
+
+// ============================================================================
+// RLE ENCODING/DECODING
+// ============================================================================
 
 struct RLE {
     int run;    // number of leading zeros
@@ -228,7 +238,7 @@ void rle_decode_ac(
         block[i] = 0;
     }
 
-    int zigzag_index = 1; // Start at AC coefficients (skip DC)
+    int zigzag_index = 1; // Start at AC coefficients (skiping DC)
 
     for (int i = 0; i < count; i++) {
         // Skip 'run' number of zeros
@@ -243,6 +253,9 @@ void rle_decode_ac(
     // Remaining coefficients stay zero (handled by EOB)
 }
 
+// ============================================================================
+// DELTA ENCODING/DECODING
+// ============================================================================
 // Encode DC coefficients using (differences)
 void encodeDC_DCDiff(
     const int* dc_coeffs,   // DC coefficient for each block
@@ -271,6 +284,9 @@ void decodeDC_DCDiff(
     }
 }
 
+// ============================================================================
+// DCT ENCODING/DECODING WITH RLE AND DELTA
+// ============================================================================
 void encodeDCT(
     const float* input, 
     RLE* all_symbols,      // output: all RLE symbols
@@ -294,15 +310,15 @@ void encodeDCT(
     for (int by = 0; by < height; by += 8) {
         for (int bx = 0; bx < width; bx += 8) {
 
-            // ---- Extract 8x8 block ----
+            // Extract 8x8 block
             for (int y = 0; y < 8; y++)
                 for (int x = 0; x < 8; x++)
                     block[y * 8 + x] = input[(by + y) * width + (bx + x)];
 
-            // ---- DCT ----
+            //  DCT 
             float* dct_block = dct2d(block, 8, 8);
 
-            // ---- Quantization ----
+            //  Quantization
             for (int y = 0; y < 8; y++) {
                 for (int x = 0; x < 8; x++) {
                     float c = dct_block[y * 8 + x];
@@ -311,10 +327,10 @@ void encodeDCT(
                 }
             }
             
-            // ---- Store DC coefficient (at position 0) ----
+            //  Store DC coefficient (at position 0)
             dc_coeffs[block_index] = qblock[0];
             
-            // ---- RLE encoding on this block (AC only) ----
+            // RLE encoding on this block (AC only)
             count = rle_encode_ac(qblock, symbols, eob);
             
             // Store symbol count for this block
@@ -330,7 +346,7 @@ void encodeDCT(
         }
     }
     
-    // ---- Apply delta encoding to DC coefficients ----
+    //  Apply delta encoding to DC coefficients
     encodeDC_DCDiff(dc_coeffs, dc_diffs, num_blocks);
     
     delete[] dc_coeffs;
@@ -353,17 +369,17 @@ void decodeDCT(
     int num_blocks = (width / 8) * (height / 8);
     int* dc_coeffs = new int[num_blocks];
     
-    // ---- Decode differences to get DC coefficients ----
+    // Decode differences to get DC coefficients
     decodeDC_DCDiff(dc_diffs, dc_coeffs, num_blocks);
 
     for (int by = 0; by < height; by += 8) {
         for (int bx = 0; bx < width; bx += 8) {
 
-            // ---- RLE Decode: convert symbols to quantized block (AC only) ----
+            // RLE Decode: convert symbols to quantized block (AC only)
             int count = symbol_counts[block_index];
             rle_decode_ac(&all_symbols[symbol_offset], count, qblock);
             
-            // ---- Restore DC coefficient ----
+            // Restore DC coefficient
             qblock[0] = dc_coeffs[block_index];
             
             // // Store all 64 coefficients (DC + AC) BEFORE incrementing block_index
@@ -372,23 +388,22 @@ void decodeDCT(
             symbol_offset += count;
             block_index++;
             
-            // ---- Inverse Quantization ----
+            // Inverse Quantization
             for (int y = 0; y < 8; y++) {
                 for (int x = 0; x < 8; x++) {
                     block[y * 8 + x] = qblock[y * 8 + x] * Q50[y][x];
                 }
             }
             
-            // Store all 64 coefficients after dequantization (DC + AC)
             // ac_output[base] = 0; // DC coefficient
             // for (int i = 1; i < 64; i++) {
             //     ac_output[base + i] = block[i];
             // }
 
-            // ---- IDCT ----
+            // IDCT
             float* idct_block = idct2d(block, 8, 8);
 
-            // ---- Store result ----
+            // Store result
             for (int y = 0; y < 8; y++)
                 for (int x = 0; x < 8; x++)
                     output[(by + y) * width + (bx + x)] = 
@@ -401,7 +416,10 @@ void decodeDCT(
     delete[] dc_coeffs;
 }
 
-// create a text file containing successive differences between quantized DC terms of each block
+// ============================================================================
+// DC DIFF FILE HANDLING
+// ============================================================================
+// creating a text file containing successive differences between quantized DC terms of each block
 void createDCDiffFile(
     int* dc_diffs,        // difference off DC coefficient from encodeDCT()
     const char* filename,   // output text file name
@@ -440,6 +458,10 @@ void readDCDiffFile(
 
     file.close();
 }
+
+// ============================================================================
+// PDF COMPUTATION
+// ============================================================================
 // probability density function of RLE symbols (pdf)
 void PDF(RLE* symbols, int symbol_counts, map<int, int>& p){
     //p = {{0 , 0}};
@@ -462,6 +484,29 @@ void PDF(RLE* symbols, int symbol_counts, map<int, int>& p){
     }*/
 }
 
+// Save PDF data to for histogram visualization
+void savePDFToFile(const map<int, int>& pdf, const char* filename) {
+    ofstream file(filename);
+    if (!file) {
+        cerr << "Error opening file '" << filename << "' for writing." << endl;
+        return;
+    }
+    
+    // Write header
+    file << "Value,Count" << endl;
+    
+    // Write data
+    for (const auto& entry : pdf) {
+        file << entry.first << "," << entry.second << endl;
+    }
+    
+    file.close();
+}
+
+
+// ============================================================================
+// GOLOMB CODING
+// ============================================================================
 // Golomb variable-length code (VLC)
 
 string glob(int num){
@@ -524,27 +569,8 @@ int inverseGlob(istream& in){
 
     return value - 1; // subtract 1 to get original number
 }
-
-// Save PDF data to for histogram visualization
-void savePDFToFile(const map<int, int>& pdf, const char* filename) {
-    ofstream file(filename);
-    if (!file) {
-        cerr << "Error opening file '" << filename << "' for writing." << endl;
-        return;
-    }
-    
-    // Write header
-    file << "Value,Count" << endl;
-    
-    // Write data
-    for (const auto& entry : pdf) {
-        file << entry.first << "," << entry.second << endl;
-    }
-    
-    file.close();
-}
-
-
+// ============================================================================
+// MAIN FUNCTION FOR TESTING
 int main() {
     // int block[64] = {
     //     100, 0, 0, 0, 5, 0, 0, 0,

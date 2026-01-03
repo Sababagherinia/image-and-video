@@ -74,7 +74,7 @@ float* dct2d(const float* image, int width, int height) {
         for (int j = 0; j < width; j++) {
             temp[i * width + j] = row_dct[j];
         }
-        delete[] row_dct;  // free memory
+        delete[] row_dct;
     }
     
     // DCT along columns
@@ -91,7 +91,7 @@ float* dct2d(const float* image, int width, int height) {
         for (int i = 0; i < height; i++) {
             out[i * width + j] = col_dct[i];
         }
-        delete[] col_dct;  // free memory
+        delete[] col_dct;
     }
     delete[] col;
     delete[] temp;
@@ -191,7 +191,7 @@ float* idct2d(const float* coeffs, int width, int height) {
         for (int i = 0; i < height; i++) {
             temp[i * width + j] = col_idct[i];
         }
-        delete[] col_idct;  // free memory
+        delete[] col_idct;
     }
     
     // IDCT along rows
@@ -202,7 +202,7 @@ float* idct2d(const float* coeffs, int width, int height) {
         for (int j = 0; j < width; j++) {
             out[i * width + j] = row_idct[j];
         }
-        delete[] row_idct;  // free memory
+        delete[] row_idct;
     }
     delete[] col;
     delete[] temp;

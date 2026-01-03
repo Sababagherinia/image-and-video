@@ -1,5 +1,15 @@
 {
     "files.watcherExclude": {
         "**/target": true
+    },
+    "files.associations": {
+        "cmath": "cpp",
+        "iostream": "cpp",
+        "ostream": "cpp"
     }
+    "github.copilot.enable": {
+    "*": true,
+    "cpp": true,
+    "c": false
+}
 }

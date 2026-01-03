@@ -1,0 +1,13 @@
+.vscode/
+*.png
+*.jpg
+*.log
+.DS_Store
+*.bin
+*.raw
+*.exe
+*.txt
+venv/
+*.py
+*.csv
+Session7/

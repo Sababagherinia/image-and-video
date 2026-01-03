@@ -69,7 +69,7 @@ float* dct2d(const float* image, int width, int height) {
         for (int j = 0; j < width; j++) {
             temp[i * width + j] = row_dct[j];
         }
-        delete[] row_dct;  // free memory
+        delete[] row_dct;
     }
     
     // DCT along columns
@@ -86,7 +86,7 @@ float* dct2d(const float* image, int width, int height) {
         for (int i = 0; i < height; i++) {
             out[i * width + j] = col_dct[i];
         }
-        delete[] col_dct;  // free memory
+        delete[] col_dct;
     }
     delete[] col;
     delete[] temp;
@@ -113,7 +113,7 @@ float* idct2d(const float* coeffs, int width, int height) {
         for (int i = 0; i < height; i++) {
             temp[i * width + j] = col_idct[i];
         }
-        delete[] col_idct;  // free memory
+        delete[] col_idct;
     }
     
     // IDCT along rows
@@ -124,7 +124,7 @@ float* idct2d(const float* coeffs, int width, int height) {
         for (int j = 0; j < width; j++) {
             out[i * width + j] = row_idct[j];
         }
-        delete[] row_idct;  // free memory
+        delete[] row_idct;
     }
     delete[] col;
     delete[] temp;
@@ -184,15 +184,15 @@ void jpegapprox(
     for (int by = 0; by < height; by += 8) {
         for (int bx = 0; bx < width; bx += 8) {
 
-            // ---- Extract 8x8 block ----
+            //  Extract 8x8 block
             for (int y = 0; y < 8; y++)
                 for (int x = 0; x < 8; x++)
                     block[y * 8 + x] = input[(by + y) * width + (bx + x)];
 
-            // ---- DCT ----
+            //  DCT 
             dct_block = dct2d(block, 8, 8);
 
-            // ---- Quantization ----
+            // Quantization 
             for (int y = 0; y < 8; y++) {
                 for (int x = 0; x < 8; x++) {
                     int q = Q50[y][x];
@@ -200,7 +200,7 @@ void jpegapprox(
                 }
             }
 
-            // ---- Inverse Quantization ----
+            // Inverse Quantization 
             for (int y = 0; y < 8; y++) {
                 for (int x = 0; x < 8; x++) {
                     int q = Q50[y][x];
@@ -208,10 +208,10 @@ void jpegapprox(
                 }
             }
 
-            // ---- IDCT ----
+            //  IDCT 
             idct_block = idct2d(dct_block, 8, 8);
 
-            // ---- Store reconstructed block ----
+            //  Store reconstructed block
             for (int y = 0; y < 8; y++)
                 for (int x = 0; x < 8; x++)
                     output[(by + y) * width + (bx + x)] = idct_block[y * 8 + x];
@@ -233,15 +233,15 @@ void encodeDCT(
     for (int by = 0; by < height; by += 8) {
         for (int bx = 0; bx < width; bx += 8) {
 
-            // ---- Extract 8x8 block ----
+            //  Extract 8x8 block 
             for (int y = 0; y < 8; y++)
                 for (int x = 0; x < 8; x++)
                     block[y * 8 + x] = input[(by + y) * width + (bx + x)];
 
-            // ---- DCT ----
+            //  DCT 
             float* dct_block = dct2d(block, 8, 8);
 
-            // ---- Quantization ----
+            //  Quantization
             for (int y = 0; y < 8; y++) {
                 for (int x = 0; x < 8; x++) {
                     float c = dct_block[y * 8 + x];
@@ -266,7 +266,7 @@ void decodeDCT(
     for (int by = 0; by < height; by += 8) {
         for (int bx = 0; bx < width; bx += 8) {
 
-            // ---- Inverse Quantization ----
+            // Inverse Quantization 
             for (int y = 0; y < 8; y++) {
                 for (int x = 0; x < 8; x++) {
                     float q = qcoeffs[(by + y) * width + (bx + x)];
@@ -274,10 +274,10 @@ void decodeDCT(
                 }
             }
 
-            // ---- IDCT ----
+            //  IDCT 
             float* idct_block = idct2d(block, 8, 8);
 
-            // ---- Store result ----
+            //  Store result 
             for (int y = 0; y < 8; y++)
                 for (int x = 0; x < 8; x++)
                     output[(by + y) * width + (bx + x)] = 
